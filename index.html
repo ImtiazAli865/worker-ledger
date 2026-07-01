@@ -1,0 +1,648 @@
+<!DOCTYPE html>
+<html lang="ur">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#1a4731">
+<title>Worker Ledger — MA Textile</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#1c2420;
+  --paper:#f6f4ee;
+  --card:#ffffff;
+  --green:#1a4731;
+  --green-lt:#e8f0eb;
+  --red:#b3382c;
+  --red-lt:#fbeae8;
+  --amber:#8a6d1f;
+  --amber-lt:#f7f0da;
+  --line:#e2ddd2;
+  --muted:#6b7268;
+  --radius:14px;
+  --shadow:0 1px 3px rgba(28,36,32,.08);
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{font-family:'IBM Plex Sans',sans-serif;background:var(--paper);color:var(--ink);font-size:15px;padding-bottom:76px}
+h1,h2,h3,.num{font-family:'Space Grotesk',sans-serif}
+button{font-family:inherit;cursor:pointer;border:none}
+input,select{font-family:inherit;font-size:16px}
+
+/* ---------- LOGIN ---------- */
+#loginScreen{position:fixed;inset:0;background:var(--green);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:100;padding:24px;text-align:center}
+#loginScreen .logo{font-family:'Space Grotesk';font-size:34px;font-weight:700;color:#fff;letter-spacing:-.5px}
+#loginScreen .logo span{color:#ffd772}
+#loginScreen p{color:#bcd4c5;margin:10px 0 34px;font-size:14px}
+#googleBtn{background:#fff;color:var(--ink);padding:14px 26px;border-radius:50px;font-size:16px;font-weight:600;display:flex;align-items:center;gap:12px;box-shadow:0 4px 14px rgba(0,0,0,.25)}
+#googleBtn:active{transform:scale(.97)}
+#loginErr{color:#ffb4a8;font-size:13px;margin-top:18px;max-width:320px}
+
+/* ---------- HEADER ---------- */
+header{background:var(--green);color:#fff;padding:14px 16px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:50}
+header h1{font-size:19px;font-weight:700}
+header h1 span{color:#ffd772}
+.hRight{display:flex;align-items:center;gap:10px}
+#userPic{width:32px;height:32px;border-radius:50%;border:2px solid rgba(255,255,255,.4)}
+#logoutBtn{background:rgba(255,255,255,.15);color:#fff;font-size:12px;padding:7px 12px;border-radius:20px;font-weight:600}
+#syncDot{width:8px;height:8px;border-radius:50%;background:#ffd772}
+#syncDot.on{background:#5fd68a}
+
+/* ---------- TABS ---------- */
+nav{position:fixed;bottom:0;left:0;right:0;background:var(--card);border-top:1px solid var(--line);display:flex;z-index:50;padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;background:none;padding:9px 4px 8px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;color:var(--muted);font-weight:600}
+nav button .ic{font-size:20px;line-height:1}
+nav button.active{color:var(--green)}
+nav button.active .ic{transform:translateY(-1px)}
+
+main{padding:16px;max-width:760px;margin:0 auto}
+.tab{display:none}
+.tab.active{display:block}
+
+/* ---------- SHARED ---------- */
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:14px;margin-bottom:12px}
+.btnMain{background:var(--green);color:#fff;width:100%;padding:14px;border-radius:var(--radius);font-size:16px;font-weight:700;letter-spacing:.2px}
+.btnMain:active{opacity:.85}
+.btnGhost{background:var(--green-lt);color:var(--green);padding:9px 14px;border-radius:10px;font-size:13px;font-weight:700}
+.btnDanger{background:var(--red-lt);color:var(--red);padding:9px 14px;border-radius:10px;font-size:13px;font-weight:700}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+label{display:block;font-size:12px;font-weight:600;color:var(--muted);margin:10px 0 4px;text-transform:uppercase;letter-spacing:.4px}
+input,select{width:100%;padding:12px;border:1.5px solid var(--line);border-radius:10px;background:#fff;color:var(--ink)}
+input:focus,select:focus{outline:none;border-color:var(--green)}
+.num{font-variant-numeric:tabular-nums}
+.empty{text-align:center;color:var(--muted);padding:40px 16px;font-size:14px}
+.pill{display:inline-block;padding:2px 9px;border-radius:20px;font-size:11.5px;font-weight:700}
+.pill.g{background:var(--green-lt);color:var(--green)}
+.pill.r{background:var(--red-lt);color:var(--red)}
+.pill.a{background:var(--amber-lt);color:var(--amber)}
+
+/* ---------- ENTRIES ---------- */
+.dateHead{font-family:'Space Grotesk';font-size:13px;font-weight:700;color:var(--muted);margin:18px 0 8px;display:flex;justify-content:space-between;align-items:baseline;text-transform:uppercase;letter-spacing:.5px}
+.dateHead b{color:var(--green);font-size:14px}
+.entry{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:12px 14px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.entry .l .w{font-weight:700;font-size:15.5px}
+.entry .l .d{font-size:12.5px;color:var(--muted);margin-top:2px}
+.entry .r{text-align:right}
+.entry .r .t{font-family:'Space Grotesk';font-weight:700;font-size:16px}
+.entry .r .acts{margin-top:4px;display:flex;gap:6px;justify-content:flex-end}
+.entry .r .acts button{background:none;font-size:15px;padding:2px 4px}
+
+/* ---------- KHATA ---------- */
+.wcard{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);margin-bottom:12px;overflow:hidden;box-shadow:var(--shadow)}
+.wcard .top{padding:14px;display:flex;justify-content:space-between;align-items:center;cursor:pointer}
+.wcard .top .nm{font-weight:700;font-size:16.5px;text-transform:capitalize}
+.wcard .bal{font-family:'Space Grotesk';font-weight:700;font-size:17px}
+.wcard .bal.pos{color:var(--red)}
+.wcard .bal.zero{color:var(--green)}
+.wstats{display:grid;grid-template-columns:1fr 1fr 1fr;border-top:1px dashed var(--line)}
+.wstats div{padding:10px 6px;text-align:center;border-right:1px dashed var(--line)}
+.wstats div:last-child{border-right:none}
+.wstats .lb{font-size:10.5px;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.4px}
+.wstats .vl{font-family:'Space Grotesk';font-weight:700;font-size:15px;margin-top:2px}
+.wbody{border-top:1px solid var(--line);padding:12px 14px;display:none;background:#fbfaf6}
+.wbody.open{display:block}
+.payRow{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px dashed var(--line);font-size:13.5px}
+.payRow:last-of-type{border-bottom:none}
+.payRow .pd{color:var(--muted);font-size:12px}
+.payRow .pa{font-family:'Space Grotesk';font-weight:700;color:var(--green)}
+.payRow button{background:none;font-size:14px;padding:2px 5px}
+
+/* ---------- PROFIT ---------- */
+.bigProfit{background:var(--green);color:#fff;border-radius:var(--radius);padding:20px 16px;text-align:center;margin-bottom:14px}
+.bigProfit .lb{font-size:12px;letter-spacing:1px;text-transform:uppercase;color:#bcd4c5;font-weight:600}
+.bigProfit .vl{font-family:'Space Grotesk';font-size:34px;font-weight:700;margin-top:4px}
+.bigProfit .vl small{font-size:16px;color:#ffd772}
+table{width:100%;border-collapse:collapse;background:var(--card);border-radius:var(--radius);overflow:hidden;border:1px solid var(--line)}
+th{background:var(--green-lt);color:var(--green);font-size:11.5px;text-transform:uppercase;letter-spacing:.4px;padding:10px 8px;text-align:left}
+td{padding:11px 8px;border-top:1px solid var(--line);font-size:14px}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+tr.tot td{font-weight:700;background:#fbfaf6;font-family:'Space Grotesk'}
+
+/* ---------- ITEMS ---------- */
+.itemRow{display:flex;align-items:center;gap:8px;padding:12px 0;border-bottom:1px dashed var(--line)}
+.itemRow:last-child{border-bottom:none}
+.itemRow .inm{flex:1;font-weight:700;text-transform:capitalize}
+.itemRow .rates{font-size:12.5px;color:var(--muted);text-align:right;line-height:1.5}
+.itemRow .rates b{color:var(--ink)}
+.itemRow button{background:none;font-size:16px;padding:4px}
+
+/* ---------- MODAL ---------- */
+.modal{position:fixed;inset:0;background:rgba(28,36,32,.55);display:none;align-items:flex-end;justify-content:center;z-index:90}
+.modal.open{display:flex}
+.sheet{background:var(--card);width:100%;max-width:560px;border-radius:20px 20px 0 0;padding:20px 18px calc(20px + env(safe-area-inset-bottom));max-height:88vh;overflow-y:auto}
+.sheet h3{font-size:18px;margin-bottom:4px}
+.sheet .sub{font-size:13px;color:var(--muted);margin-bottom:8px}
+.sheetBtns{display:flex;gap:10px;margin-top:18px}
+.sheetBtns .btnMain{flex:2}
+.sheetBtns .cancel{flex:1;background:var(--paper);color:var(--muted);border-radius:var(--radius);font-weight:700;font-size:15px}
+.totalPrev{background:var(--amber-lt);color:var(--amber);border-radius:10px;padding:10px 12px;margin-top:12px;font-weight:700;display:flex;justify-content:space-between;font-family:'Space Grotesk'}
+
+#importBar{background:var(--amber-lt);border:1.5px dashed var(--amber);border-radius:var(--radius);padding:14px;margin-bottom:14px}
+#importBar p{font-size:13.5px;color:var(--amber);font-weight:600;margin-bottom:10px}
+.toast{position:fixed;bottom:90px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:11px 20px;border-radius:30px;font-size:13.5px;font-weight:600;z-index:99;opacity:0;transition:opacity .25s;pointer-events:none;white-space:nowrap}
+.toast.show{opacity:1}
+.fab{margin-bottom:14px}
+.searchBox{margin-bottom:12px}
+@media(min-width:640px){body{padding-bottom:90px}}
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="loginScreen">
+  <div class="logo">Worker <span>Ledger</span></div>
+  <p>MA Textile — mazdoori ka mukammal khata</p>
+  <button id="googleBtn" onclick="doLogin()">
+    <svg width="20" height="20" viewBox="0 0 48 48"><path fill="#FFC107" d="M43.6 20.1H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.9 1.2 8 3l5.7-5.7C34.3 6.1 29.4 4 24 4 13 4 4 13 4 24s9 20 20 20 20-9 20-20c0-1.3-.1-2.6-.4-3.9z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.9 1.2 8 3l5.7-5.7C34.3 6.1 29.4 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.1H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C41.4 35.4 44 30.1 44 24c0-1.3-.1-2.6-.4-3.9z"/></svg>
+    Google se Login karein
+  </button>
+  <div id="loginErr"></div>
+</div>
+
+<!-- HEADER -->
+<header>
+  <h1>Worker <span>Ledger</span></h1>
+  <div class="hRight">
+    <div id="syncDot" title="sync"></div>
+    <img id="userPic" src="" alt="">
+    <button id="logoutBtn" onclick="doLogout()">Logout</button>
+  </div>
+</header>
+
+<main>
+  <!-- TAB 1: ENTRIES -->
+  <div class="tab active" id="tab-entries">
+    <div id="importBar" style="display:none">
+      <p>📦 Purana data (June 2026 — 27 entries) import karna he?</p>
+      <button class="btnGhost" onclick="importOldData()">Haan, import karo</button>
+      <button class="btnDanger" style="margin-left:8px" onclick="dismissImport()">Nahi</button>
+    </div>
+    <button class="btnMain fab" onclick="openEntryModal()">+ Nayi Entry</button>
+    <input class="searchBox" id="entrySearch" placeholder="🔍 Worker ya item search karo..." oninput="renderEntries()">
+    <div id="entriesList"></div>
+  </div>
+
+  <!-- TAB 2: KHATA -->
+  <div class="tab" id="tab-khata">
+    <div class="card" style="display:flex;justify-content:space-around;text-align:center">
+      <div><div style="font-size:11px;color:var(--muted);font-weight:700;text-transform:uppercase">Total Kaam</div><div class="num" id="kTotal" style="font-weight:700;font-size:17px">—</div></div>
+      <div><div style="font-size:11px;color:var(--muted);font-weight:700;text-transform:uppercase">Paid</div><div class="num" id="kPaid" style="font-weight:700;font-size:17px;color:var(--green)">—</div></div>
+      <div><div style="font-size:11px;color:var(--muted);font-weight:700;text-transform:uppercase">Balance</div><div class="num" id="kBal" style="font-weight:700;font-size:17px;color:var(--red)">—</div></div>
+    </div>
+    <div id="khataList"></div>
+  </div>
+
+  <!-- TAB 3: PROFIT -->
+  <div class="tab" id="tab-profit">
+    <label>Mahina</label>
+    <select id="profitMonth" onchange="renderProfit()" style="margin-bottom:14px"></select>
+    <div class="bigProfit">
+      <div class="lb">Munawar Profit</div>
+      <div class="vl"><small>Rs</small> <span id="profitTotal">0</span></div>
+    </div>
+    <div id="profitTable"></div>
+  </div>
+
+  <!-- TAB 4: ITEMS -->
+  <div class="tab" id="tab-items">
+    <div class="card">
+      <h3 style="font-size:16px;margin-bottom:2px">➕ Naya Item</h3>
+      <label>Item ka naam</label>
+      <input id="niName" placeholder="jese: zipper bag">
+      <div class="row2">
+        <div><label>Worker Rate (Rs/pc)</label><input id="niWorker" type="number" step="0.5" inputmode="decimal"></div>
+        <div><label>Profit Rate (Rs/pc)</label><input id="niProfit" type="number" step="0.5" inputmode="decimal"></div>
+      </div>
+      <button class="btnMain" style="margin-top:14px" onclick="addItem()">Item Add karo</button>
+    </div>
+    <div class="card">
+      <h3 style="font-size:16px;margin-bottom:6px">📋 Saare Items</h3>
+      <div id="itemsList"></div>
+    </div>
+  </div>
+</main>
+
+<!-- NAV -->
+<nav>
+  <button class="active" data-t="entries" onclick="switchTab('entries',this)"><span class="ic">📝</span>Entries</button>
+  <button data-t="khata" onclick="switchTab('khata',this)"><span class="ic">👥</span>Khata</button>
+  <button data-t="profit" onclick="switchTab('profit',this)"><span class="ic">💰</span>Profit</button>
+  <button data-t="items" onclick="switchTab('items',this)"><span class="ic">⚙️</span>Items</button>
+</nav>
+
+<!-- ENTRY MODAL -->
+<div class="modal" id="entryModal">
+  <div class="sheet">
+    <h3 id="emTitle">Nayi Entry</h3>
+    <div class="sub">Worker ke kaam ki tafseel</div>
+    <label>Date</label><input type="date" id="eDate">
+    <label>Worker ka naam</label><input id="eWorker" list="workerNames" placeholder="jese: mami" autocomplete="off">
+    <datalist id="workerNames"></datalist>
+    <label>Item</label><select id="eItem" onchange="autoRate()"></select>
+    <div class="row2">
+      <div><label>Shoppers</label><input id="eShoppers" type="number" inputmode="numeric" placeholder="0"></div>
+      <div><label>Pieces</label><input id="ePieces" type="number" inputmode="numeric" placeholder="0" oninput="calcTotal()"></div>
+    </div>
+    <label>Rate (Rs per piece)</label><input id="eRate" type="number" step="0.5" inputmode="decimal" oninput="calcTotal()">
+    <div class="totalPrev"><span>TOTAL</span><span>Rs <span id="eTotal">0</span></span></div>
+    <div class="sheetBtns">
+      <button class="cancel" onclick="closeModal('entryModal')">Cancel</button>
+      <button class="btnMain" id="eSaveBtn" onclick="saveEntry()">Save karo</button>
+    </div>
+  </div>
+</div>
+
+<!-- PAYMENT MODAL -->
+<div class="modal" id="payModal">
+  <div class="sheet">
+    <h3 id="pmTitle">Payment</h3>
+    <div class="sub" id="pmSub"></div>
+    <label>Date</label><input type="date" id="pDate">
+    <label>Amount (Rs)</label><input id="pAmount" type="number" inputmode="numeric" placeholder="0">
+    <label>Note (optional)</label><input id="pNote" placeholder="jese: cash diye">
+    <div class="sheetBtns">
+      <button class="cancel" onclick="closeModal('payModal')">Cancel</button>
+      <button class="btnMain" onclick="savePayment()">Save karo</button>
+    </div>
+  </div>
+</div>
+
+<!-- ITEM EDIT MODAL -->
+<div class="modal" id="itemModal">
+  <div class="sheet">
+    <h3>Item Edit</h3>
+    <div class="sub" id="imName"></div>
+    <div class="row2">
+      <div><label>Worker Rate</label><input id="iWorker" type="number" step="0.5" inputmode="decimal"></div>
+      <div><label>Profit Rate</label><input id="iProfit" type="number" step="0.5" inputmode="decimal"></div>
+    </div>
+    <div class="sheetBtns">
+      <button class="cancel" onclick="closeModal('itemModal')">Cancel</button>
+      <button class="btnMain" onclick="saveItemEdit()">Save karo</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+/* ================= FIREBASE ================= */
+const firebaseConfig = {
+  apiKey: "AIzaSyCpTT1bVr85YwN0hIYMJRY-f8kUMjcqcEo",
+  authDomain: "my-ledger-b8c62.firebaseapp.com",
+  projectId: "my-ledger-b8c62",
+  storageBucket: "my-ledger-b8c62.firebasestorage.app",
+  messagingSenderId: "546209039517",
+  appId: "1:546209039517:web:d9378fbf8cedac9d27c074"
+};
+firebase.initializeApp(firebaseConfig);
+const auth = firebase.auth();
+const db = firebase.firestore();
+db.enablePersistence({synchronizeTabs:true}).catch(()=>{});
+
+let UID = null, entries = [], payments = [], items = {}, unsubs = [];
+let editEntryId = null, editItemName = null, payWorker = null;
+
+/* ================= AUTH ================= */
+function doLogin(){
+  const provider = new firebase.auth.GoogleAuthProvider();
+  auth.signInWithPopup(provider).catch(e=>{
+    if(e.code==='auth/popup-blocked'||e.code==='auth/cancelled-popup-request'||e.code==='auth/operation-not-supported-in-this-environment'){
+      auth.signInWithRedirect(provider);
+    } else {
+      document.getElementById('loginErr').textContent = 'Login me masla: ' + e.message;
+    }
+  });
+}
+function doLogout(){ if(confirm('Logout karna he?')) auth.signOut(); }
+
+auth.onAuthStateChanged(user=>{
+  if(user){
+    UID = user.uid;
+    document.getElementById('loginScreen').style.display='none';
+    document.getElementById('userPic').src = user.photoURL||'';
+    startListeners();
+  } else {
+    UID = null;
+    document.getElementById('loginScreen').style.display='flex';
+    unsubs.forEach(u=>u()); unsubs=[];
+  }
+});
+
+/* ================= FIRESTORE PATHS ================= */
+const col = name => db.collection('workerLedger').doc(UID).collection(name);
+const settingsDoc = () => db.collection('workerLedger').doc(UID).collection('settings').doc('items');
+
+/* ================= DEFAULT ITEMS ================= */
+const DEFAULT_ITEMS = {
+  "6 pack":        {workerRate:5,  profitRate:1},
+  "4 pack":        {workerRate:4,  profitRate:0.5},
+  "6 pack (new)":  {workerRate:5,  profitRate:2},
+  "4 pack (new)":  {workerRate:4,  profitRate:1.5},
+  "ribbon":        {workerRate:6,  profitRate:1},
+  "10 roll":       {workerRate:6,  profitRate:2},
+  "tinny roll":    {workerRate:4,  profitRate:0.5},
+  "neck pillow":   {workerRate:15, profitRate:20}
+};
+
+/* ================= OLD DATA (backup 01-07-2026) ================= */
+const OLD_DATA = [
+  {name:"mami",date:"2026-06-13",item:"ribbon",shoppers:13,pieces:720,rate:6,total:4320},
+  {name:"mami",date:"2026-06-05",item:"6 pack",shoppers:3,pieces:90,rate:5,total:450},
+  {name:"gulab",date:"2026-06-08",item:"4 pack",shoppers:3,pieces:161,rate:4,total:644},
+  {name:"sohail",date:"2026-06-08",item:"4 pack",shoppers:10,pieces:485,rate:4,total:1940},
+  {name:"noor salam",date:"2026-06-08",item:"6 pack",shoppers:28,pieces:840,rate:5,total:4200},
+  {name:"amma",date:"2026-06-08",item:"4 pack",shoppers:1,pieces:50,rate:4,total:200},
+  {name:"amma",date:"2026-06-08",item:"6 pack",shoppers:1,pieces:30,rate:5,total:150},
+  {name:"mamo (welding)",date:"2026-06-09",item:"ribbon",shoppers:1,pieces:60,rate:6,total:360},
+  {name:"chacha",date:"2026-06-10",item:"4 pack",shoppers:15,pieces:750,rate:4,total:3000},
+  {name:"chacha",date:"2026-06-10",item:"6 pack",shoppers:6,pieces:180,rate:5,total:900},
+  {name:"chacha",date:"2026-06-10",item:"ribbon",shoppers:3,pieces:120,rate:6,total:720},
+  {name:"noor",date:"2026-06-10",item:"ribbon",shoppers:1,pieces:100,rate:7,total:700},
+  {name:"fazal",date:"2026-06-10",item:"ribbon",shoppers:1,pieces:45,rate:6,total:270},
+  {name:"api",date:"2026-06-25",item:"neck pillow",shoppers:1,pieces:50,rate:20,total:1000},
+  {name:"kainaat",date:"2026-06-09",item:"ribbon",shoppers:1,pieces:50,rate:6,total:300},
+  {name:"mami",date:"2026-06-24",item:"ribbon",shoppers:3,pieces:250,rate:6,total:1500},
+  {name:"chacha",date:"2026-06-24",item:"6 pack",shoppers:19,pieces:570,rate:5,total:2850},
+  {name:"chacha",date:"2026-06-24",item:"4 pack",shoppers:1,pieces:50,rate:4,total:200},
+  {name:"sohail",date:"2026-06-24",item:"4 pack",shoppers:14,pieces:688,rate:4,total:2752},
+  {name:"amma",date:"2026-06-24",item:"6 pack",shoppers:5,pieces:150,rate:5,total:750},
+  {name:"noor salam",date:"2026-06-24",item:"6 pack",shoppers:5,pieces:150,rate:5,total:750},
+  {name:"fazal",date:"2026-06-24",item:"6 pack",shoppers:1,pieces:30,rate:5,total:150},
+  {name:"fazal",date:"2026-06-24",item:"4 pack",shoppers:5,pieces:265,rate:4,total:1060},
+  {name:"nabeel",date:"2026-06-24",item:"4 pack",shoppers:1,pieces:60,rate:4,total:240},
+  {name:"nabeel",date:"2026-06-24",item:"6 pack",shoppers:3,pieces:139,rate:5,total:695},
+  {name:"noor",date:"2026-06-24",item:"neck pillow",shoppers:1,pieces:90,rate:20,total:1800}
+];
+
+/* ================= LISTENERS ================= */
+function startListeners(){
+  unsubs.forEach(u=>u()); unsubs=[];
+  unsubs.push(col('entries').onSnapshot(s=>{
+    entries = s.docs.map(d=>({id:d.id,...d.data()}));
+    document.getElementById('syncDot').classList.add('on');
+    document.getElementById('importBar').style.display =
+      (entries.length===0 && !localStorage.getItem('wl_import_dismissed')) ? 'block':'none';
+    renderEntries(); renderKhata(); buildMonths(); renderProfit();
+  }, e=>toast('Sync error: '+e.code)));
+  unsubs.push(col('payments').onSnapshot(s=>{
+    payments = s.docs.map(d=>({id:d.id,...d.data()}));
+    renderKhata();
+  }));
+  unsubs.push(settingsDoc().onSnapshot(s=>{
+    if(s.exists){ items = s.data().rates||{}; }
+    else { items = {...DEFAULT_ITEMS}; settingsDoc().set({rates:items}); }
+    renderItems(); fillItemDropdown(); renderProfit();
+  }));
+}
+
+/* ================= HELPERS ================= */
+const fmt = n => (Math.round(n*100)/100).toLocaleString('en-PK');
+const today = () => new Date().toISOString().slice(0,10);
+const niceDate = d => { const [y,m,dd]=d.split('-'); const M=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec']; return dd+' '+M[+m-1]+' '+y; };
+function toast(msg){ const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show'); setTimeout(()=>t.classList.remove('show'),2200); }
+function switchTab(name, btn){
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('tab-'+name).classList.add('active');
+  document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  window.scrollTo(0,0);
+}
+function closeModal(id){ document.getElementById(id).classList.remove('open'); }
+
+/* ================= IMPORT ================= */
+async function importOldData(){
+  const batch = db.batch();
+  OLD_DATA.forEach(e=>{ batch.set(col('entries').doc(), {worker:e.name.trim().toLowerCase(), date:e.date, item:e.item, shoppers:e.shoppers, pieces:e.pieces, rate:e.rate, total:e.total, createdAt:Date.now()}); });
+  await batch.commit();
+  toast('✅ 26 entries import ho gayin!');
+  document.getElementById('importBar').style.display='none';
+}
+function dismissImport(){ localStorage.setItem('wl_import_dismissed','1'); document.getElementById('importBar').style.display='none'; }
+
+/* ================= ENTRIES ================= */
+function fillItemDropdown(){
+  const sel = document.getElementById('eItem');
+  const cur = sel.value;
+  sel.innerHTML = Object.keys(items).sort().map(i=>`<option value="${i}">${i}</option>`).join('');
+  if(cur && items[cur]) sel.value = cur;
+}
+function autoRate(){
+  const it = document.getElementById('eItem').value;
+  if(items[it]) { document.getElementById('eRate').value = items[it].workerRate; calcTotal(); }
+}
+function calcTotal(){
+  const p = +document.getElementById('ePieces').value||0;
+  const r = +document.getElementById('eRate').value||0;
+  document.getElementById('eTotal').textContent = fmt(p*r);
+}
+function openEntryModal(entry){
+  editEntryId = entry ? entry.id : null;
+  document.getElementById('emTitle').textContent = entry ? 'Entry Edit' : 'Nayi Entry';
+  document.getElementById('eDate').value = entry ? entry.date : today();
+  document.getElementById('eWorker').value = entry ? entry.worker : '';
+  fillItemDropdown();
+  if(entry) document.getElementById('eItem').value = entry.item;
+  document.getElementById('eShoppers').value = entry ? entry.shoppers : '';
+  document.getElementById('ePieces').value = entry ? entry.pieces : '';
+  document.getElementById('eRate').value = entry ? entry.rate : (items[document.getElementById('eItem').value]?.workerRate ?? '');
+  calcTotal();
+  const names = [...new Set(entries.map(e=>e.worker))].sort();
+  document.getElementById('workerNames').innerHTML = names.map(n=>`<option value="${n}">`).join('');
+  document.getElementById('entryModal').classList.add('open');
+}
+async function saveEntry(){
+  const worker = document.getElementById('eWorker').value.trim().toLowerCase();
+  const date = document.getElementById('eDate').value;
+  const item = document.getElementById('eItem').value;
+  const shoppers = +document.getElementById('eShoppers').value||0;
+  const pieces = +document.getElementById('ePieces').value||0;
+  const rate = +document.getElementById('eRate').value||0;
+  if(!worker) return toast('Worker ka naam likho!');
+  if(!date) return toast('Date dalo!');
+  if(!pieces) return toast('Pieces dalo!');
+  const data = {worker,date,item,shoppers,pieces,rate,total:pieces*rate};
+  if(editEntryId) await col('entries').doc(editEntryId).update(data);
+  else await col('entries').add({...data, createdAt:Date.now()});
+  closeModal('entryModal');
+  toast(editEntryId ? '✏️ Entry update ho gayi' : '✅ Entry save ho gayi');
+}
+async function delEntry(id){
+  if(confirm('Ye entry delete karni he?')) { await col('entries').doc(id).delete(); toast('🗑️ Delete ho gayi'); }
+}
+function renderEntries(){
+  const q = (document.getElementById('entrySearch').value||'').toLowerCase();
+  const list = entries.filter(e=>!q || e.worker.includes(q) || e.item.toLowerCase().includes(q));
+  const box = document.getElementById('entriesList');
+  if(!list.length){ box.innerHTML = '<div class="empty">Abhi koi entry nahi.<br>Upar "+ Nayi Entry" dabao 👆</div>'; return; }
+  const byDate = {};
+  list.forEach(e=>{ (byDate[e.date]=byDate[e.date]||[]).push(e); });
+  const dates = Object.keys(byDate).sort().reverse();
+  box.innerHTML = dates.map(d=>{
+    const dayTotal = byDate[d].reduce((s,e)=>s+e.total,0);
+    return `<div class="dateHead"><span>${niceDate(d)}</span><b>Rs ${fmt(dayTotal)}</b></div>` +
+      byDate[d].map(e=>`
+      <div class="entry">
+        <div class="l">
+          <div class="w">${e.worker}</div>
+          <div class="d">${e.item} · ${e.shoppers} shoppers · ${e.pieces} pcs × Rs ${e.rate}</div>
+        </div>
+        <div class="r">
+          <div class="t num">Rs ${fmt(e.total)}</div>
+          <div class="acts">
+            <button onclick='openEntryModal(${JSON.stringify(e).replace(/'/g,"&#39;")})'>✏️</button>
+            <button onclick="delEntry('${e.id}')">🗑️</button>
+          </div>
+        </div>
+      </div>`).join('');
+  }).join('');
+}
+
+/* ================= KHATA ================= */
+let openWorker = null;
+function renderKhata(){
+  const box = document.getElementById('khataList');
+  const workers = {};
+  entries.forEach(e=>{ workers[e.worker]=workers[e.worker]||{work:0,paid:0,pays:[]}; workers[e.worker].work += e.total; });
+  payments.forEach(p=>{ workers[p.worker]=workers[p.worker]||{work:0,paid:0,pays:[]}; workers[p.worker].paid += p.amount; workers[p.worker].pays.push(p); });
+  const names = Object.keys(workers).sort((a,b)=>(workers[b].work-workers[b].paid)-(workers[a].work-workers[a].paid));
+  let gWork=0,gPaid=0;
+  names.forEach(n=>{gWork+=workers[n].work; gPaid+=workers[n].paid;});
+  document.getElementById('kTotal').textContent='Rs '+fmt(gWork);
+  document.getElementById('kPaid').textContent='Rs '+fmt(gPaid);
+  document.getElementById('kBal').textContent='Rs '+fmt(gWork-gPaid);
+  if(!names.length){ box.innerHTML='<div class="empty">Abhi koi worker nahi.</div>'; return; }
+  box.innerHTML = names.map(n=>{
+    const w = workers[n]; const bal = w.work - w.paid;
+    const pays = w.pays.sort((a,b)=>b.date.localeCompare(a.date));
+    return `<div class="wcard">
+      <div class="top" onclick="toggleWorker('${n.replace(/'/g,"\\'")}')">
+        <div class="nm">${n}</div>
+        <div class="bal num ${bal>0.001?'pos':'zero'}">${bal>0.001?'Rs '+fmt(bal):'✓ Clear'}</div>
+      </div>
+      <div class="wstats">
+        <div><div class="lb">Kaam</div><div class="vl num">Rs ${fmt(w.work)}</div></div>
+        <div><div class="lb">Paid</div><div class="vl num" style="color:var(--green)">Rs ${fmt(w.paid)}</div></div>
+        <div><div class="lb">Balance</div><div class="vl num" style="color:${bal>0.001?'var(--red)':'var(--green)'}">Rs ${fmt(bal)}</div></div>
+      </div>
+      <div class="wbody ${openWorker===n?'open':''}">
+        <button class="btnGhost" style="width:100%;margin-bottom:8px" onclick="openPayModal('${n.replace(/'/g,"\\'")}')">+ Payment likho</button>
+        ${pays.length ? pays.map(p=>`
+          <div class="payRow">
+            <div><span class="pd">${niceDate(p.date)}</span>${p.note?` · <span class="pd">${p.note}</span>`:''}</div>
+            <div style="display:flex;align-items:center;gap:6px">
+              <span class="pa num">Rs ${fmt(p.amount)}</span>
+              <button onclick="delPayment('${p.id}')">🗑️</button>
+            </div>
+          </div>`).join('') : '<div style="text-align:center;color:var(--muted);font-size:13px;padding:6px">Abhi koi payment nahi</div>'}
+      </div>
+    </div>`;
+  }).join('');
+}
+function toggleWorker(n){ openWorker = openWorker===n ? null : n; renderKhata(); }
+function openPayModal(worker){
+  payWorker = worker;
+  document.getElementById('pmTitle').textContent = worker + ' — Payment';
+  const w = entries.filter(e=>e.worker===worker).reduce((s,e)=>s+e.total,0);
+  const p = payments.filter(x=>x.worker===worker).reduce((s,x)=>s+x.amount,0);
+  document.getElementById('pmSub').textContent = 'Balance: Rs '+fmt(w-p);
+  document.getElementById('pDate').value = today();
+  document.getElementById('pAmount').value = '';
+  document.getElementById('pNote').value = '';
+  document.getElementById('payModal').classList.add('open');
+}
+async function savePayment(){
+  const amount = +document.getElementById('pAmount').value||0;
+  const date = document.getElementById('pDate').value;
+  if(!amount) return toast('Amount dalo!');
+  if(!date) return toast('Date dalo!');
+  await col('payments').add({worker:payWorker, amount, date, note:document.getElementById('pNote').value.trim()});
+  closeModal('payModal');
+  openWorker = payWorker;
+  toast('✅ Payment save ho gayi');
+}
+async function delPayment(id){
+  if(confirm('Ye payment delete karni he?')){ await col('payments').doc(id).delete(); toast('🗑️ Payment delete'); }
+}
+
+/* ================= PROFIT ================= */
+function buildMonths(){
+  const sel = document.getElementById('profitMonth');
+  const cur = sel.value;
+  const months = [...new Set(entries.map(e=>e.date.slice(0,7)))].sort().reverse();
+  const M=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  sel.innerHTML = '<option value="all">Sab (poora record)</option>' +
+    months.map(m=>{const [y,mm]=m.split('-');return `<option value="${m}">${M[+mm-1]} ${y}</option>`;}).join('');
+  sel.value = (cur && [...sel.options].some(o=>o.value===cur)) ? cur : (months[0]||'all');
+}
+function renderProfit(){
+  const m = document.getElementById('profitMonth').value;
+  const list = entries.filter(e=> m==='all' || e.date.startsWith(m));
+  const byItem = {};
+  list.forEach(e=>{ byItem[e.item]=(byItem[e.item]||0)+e.pieces; });
+  let total = 0;
+  const rows = Object.keys(byItem).sort().map(it=>{
+    const pr = items[it]?.profitRate ?? 0;
+    const profit = byItem[it]*pr;
+    total += profit;
+    return `<tr><td style="text-transform:capitalize">${it}${items[it]?'':' <span class="pill a">rate set karo!</span>'}</td><td class="n num">${fmt(byItem[it])}</td><td class="n num">${pr}</td><td class="n num">Rs ${fmt(profit)}</td></tr>`;
+  }).join('');
+  document.getElementById('profitTotal').textContent = fmt(total);
+  document.getElementById('profitTable').innerHTML = rows ?
+    `<table><tr><th>Item</th><th class="n">Pieces</th><th class="n">Rate</th><th class="n">Profit</th></tr>${rows}<tr class="tot"><td>TOTAL</td><td class="n num">${fmt(Object.values(byItem).reduce((a,b)=>a+b,0))}</td><td></td><td class="n num">Rs ${fmt(total)}</td></tr></table>`
+    : '<div class="empty">Is mahine ki koi entry nahi.</div>';
+}
+
+/* ================= ITEMS ================= */
+function renderItems(){
+  const box = document.getElementById('itemsList');
+  const names = Object.keys(items).sort();
+  if(!names.length){ box.innerHTML='<div class="empty">Koi item nahi.</div>'; return; }
+  box.innerHTML = names.map(n=>`
+    <div class="itemRow">
+      <div class="inm">${n}</div>
+      <div class="rates">Worker: <b>Rs ${items[n].workerRate}</b><br>Profit: <b>Rs ${items[n].profitRate}</b></div>
+      <button onclick="openItemModal('${n.replace(/'/g,"\\'")}')">✏️</button>
+      <button onclick="delItem('${n.replace(/'/g,"\\'")}')">🗑️</button>
+    </div>`).join('');
+}
+async function addItem(){
+  const name = document.getElementById('niName').value.trim().toLowerCase();
+  const wr = +document.getElementById('niWorker').value||0;
+  const pr = +document.getElementById('niProfit').value||0;
+  if(!name) return toast('Item ka naam likho!');
+  if(items[name]) return toast('Ye item pehle se he!');
+  items[name] = {workerRate:wr, profitRate:pr};
+  await settingsDoc().set({rates:items});
+  document.getElementById('niName').value=''; document.getElementById('niWorker').value=''; document.getElementById('niProfit').value='';
+  toast('✅ "'+name+'" add ho gaya');
+}
+function openItemModal(name){
+  editItemName = name;
+  document.getElementById('imName').textContent = name;
+  document.getElementById('iWorker').value = items[name].workerRate;
+  document.getElementById('iProfit').value = items[name].profitRate;
+  document.getElementById('itemModal').classList.add('open');
+}
+async function saveItemEdit(){
+  items[editItemName] = {workerRate:+document.getElementById('iWorker').value||0, profitRate:+document.getElementById('iProfit').value||0};
+  await settingsDoc().set({rates:items});
+  closeModal('itemModal');
+  toast('✏️ Rates update ho gaye (purani entries same rahengi)');
+}
+async function delItem(name){
+  if(confirm('"'+name+'" delete karna he? (Purani entries delete NAHI hongi)')){
+    delete items[name];
+    await settingsDoc().set({rates:items});
+    toast('🗑️ Item delete ho gaya');
+  }
+}
+
+/* modals: bahar click par band */
+document.querySelectorAll('.modal').forEach(m=>m.addEventListener('click',e=>{ if(e.target===m) m.classList.remove('open'); }));
+</script>
+</body>
+</html>
