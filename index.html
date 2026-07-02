@@ -87,7 +87,7 @@ input:focus,select:focus{outline:none;border-color:var(--green)}
 .entry .r .acts{margin-top:4px;display:flex;gap:6px;justify-content:flex-end}
 .entry .r .acts button{background:none;font-size:15px;padding:2px 4px}
 
-/* ---------- KHATA ---------- */
+/* ---------- ACCOUNT ---------- */
 .wcard{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);margin-bottom:12px;overflow:hidden;box-shadow:var(--shadow)}
 .wcard .top{padding:14px;display:flex;justify-content:space-between;align-items:center;cursor:pointer}
 .wcard .top .nm{font-weight:700;font-size:16.5px;text-transform:capitalize}
@@ -151,10 +151,10 @@ tr.tot td{font-weight:700;background:#fbfaf6;font-family:'Space Grotesk'}
 <!-- LOGIN -->
 <div id="loginScreen">
   <div class="logo">Worker <span>Ledger</span></div>
-  <p>MA Textile — mazdoori ka mukammal khata</p>
+  <p>MA Textile — Worker Payment Record</p>
   <button id="googleBtn" onclick="doLogin()">
     <svg width="20" height="20" viewBox="0 0 48 48"><path fill="#FFC107" d="M43.6 20.1H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.9 1.2 8 3l5.7-5.7C34.3 6.1 29.4 4 24 4 13 4 4 13 4 24s9 20 20 20 20-9 20-20c0-1.3-.1-2.6-.4-3.9z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.9 1.2 8 3l5.7-5.7C34.3 6.1 29.4 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.1H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C41.4 35.4 44 30.1 44 24c0-1.3-.1-2.6-.4-3.9z"/></svg>
-    Google se Login karein
+    Login from Google
   </button>
   <div id="loginErr"></div>
 </div>
@@ -173,28 +173,28 @@ tr.tot td{font-weight:700;background:#fbfaf6;font-family:'Space Grotesk'}
   <!-- TAB 1: ENTRIES -->
   <div class="tab active" id="tab-entries">
     <div id="importBar" style="display:none">
-      <p>📦 Purana data (June 2026 — 27 entries) import karna he?</p>
-      <button class="btnGhost" onclick="importOldData()">Haan, import karo</button>
-      <button class="btnDanger" style="margin-left:8px" onclick="dismissImport()">Nahi</button>
+      <p>📦 Old data (June 2026 — 27 entries) import karna he?</p>
+      <button class="btnGhost" onclick="importOldData()">Yes, import Now</button>
+      <button class="btnDanger" style="margin-left:8px" onclick="dismissImport()">Not Yet</button>
     </div>
-    <button class="btnMain fab" onclick="openEntryModal()">+ Nayi Entry</button>
-    <input class="searchBox" id="entrySearch" placeholder="🔍 Worker ya item search karo..." oninput="renderEntries()">
+    <button class="btnMain fab" onclick="openEntryModal()">+ New Entry</button>
+    <input class="searchBox" id="entrySearch" placeholder="🔍 Worker OR item search..." oninput="renderEntries()">
     <div id="entriesList"></div>
   </div>
 
-  <!-- TAB 2: KHATA -->
-  <div class="tab" id="tab-khata">
+  <!-- TAB 2:Account -->
+  <div class="tab" id="tab-Account">
     <div class="card" style="display:flex;justify-content:space-around;text-align:center">
       <div><div style="font-size:11px;color:var(--muted);font-weight:700;text-transform:uppercase">Total Kaam</div><div class="num" id="kTotal" style="font-weight:700;font-size:17px">—</div></div>
       <div><div style="font-size:11px;color:var(--muted);font-weight:700;text-transform:uppercase">Paid</div><div class="num" id="kPaid" style="font-weight:700;font-size:17px;color:var(--green)">—</div></div>
       <div><div style="font-size:11px;color:var(--muted);font-weight:700;text-transform:uppercase">Balance</div><div class="num" id="kBal" style="font-weight:700;font-size:17px;color:var(--red)">—</div></div>
     </div>
-    <div id="khataList"></div>
+    <div id="AccountList"></div>
   </div>
 
   <!-- TAB 3: PROFIT -->
   <div class="tab" id="tab-profit">
-    <label>Mahina</label>
+    <label>Month</label>
     <select id="profitMonth" onchange="renderProfit()" style="margin-bottom:14px"></select>
     <div class="bigProfit">
       <div class="lb">Munawar Profit</div>
@@ -206,17 +206,17 @@ tr.tot td{font-weight:700;background:#fbfaf6;font-family:'Space Grotesk'}
   <!-- TAB 4: ITEMS -->
   <div class="tab" id="tab-items">
     <div class="card">
-      <h3 style="font-size:16px;margin-bottom:2px">➕ Naya Item</h3>
-      <label>Item ka naam</label>
+      <h3 style="font-size:16px;margin-bottom:2px">➕ New Item</h3>
+      <label>Name of Items</label>
       <input id="niName" placeholder="jese: zipper bag">
       <div class="row2">
         <div><label>Worker Rate (Rs/pc)</label><input id="niWorker" type="number" step="0.5" inputmode="decimal"></div>
         <div><label>Profit Rate (Rs/pc)</label><input id="niProfit" type="number" step="0.5" inputmode="decimal"></div>
       </div>
-      <button class="btnMain" style="margin-top:14px" onclick="addItem()">Item Add karo</button>
+      <button class="btnMain" style="margin-top:14px" onclick="addItem()">Item Add Here</button>
     </div>
     <div class="card">
-      <h3 style="font-size:16px;margin-bottom:6px">📋 Saare Items</h3>
+      <h3 style="font-size:16px;margin-bottom:6px">📋 All Items</h3>
       <div id="itemsList"></div>
     </div>
   </div>
@@ -225,7 +225,7 @@ tr.tot td{font-weight:700;background:#fbfaf6;font-family:'Space Grotesk'}
 <!-- NAV -->
 <nav>
   <button class="active" data-t="entries" onclick="switchTab('entries',this)"><span class="ic">📝</span>Entries</button>
-  <button data-t="khata" onclick="switchTab('khata',this)"><span class="ic">👥</span>Khata</button>
+  <button data-t="Account" onclick="switchTab('Account',this)"><span class="ic">👥</span>Account</button>
   <button data-t="profit" onclick="switchTab('profit',this)"><span class="ic">💰</span>Profit</button>
   <button data-t="items" onclick="switchTab('items',this)"><span class="ic">⚙️</span>Items</button>
 </nav>
@@ -233,10 +233,10 @@ tr.tot td{font-weight:700;background:#fbfaf6;font-family:'Space Grotesk'}
 <!-- ENTRY MODAL -->
 <div class="modal" id="entryModal">
   <div class="sheet">
-    <h3 id="emTitle">Nayi Entry</h3>
-    <div class="sub">Worker ke kaam ki tafseel</div>
+    <h3 id="emTitle">New Entry</h3>
+    <div class="sub">Detail of Worker Work</div>
     <label>Date</label><input type="date" id="eDate">
-    <label>Worker ka naam</label><input id="eWorker" list="workerNames" placeholder="jese: mami" autocomplete="off">
+    <label>Worker name</label><input id="eWorker" list="workerNames" placeholder="jese: mami" autocomplete="off">
     <datalist id="workerNames"></datalist>
     <label>Item</label><select id="eItem" onchange="autoRate()"></select>
     <div class="row2">
@@ -386,11 +386,11 @@ function startListeners(){
     document.getElementById('syncDot').classList.add('on');
     document.getElementById('importBar').style.display =
       (entries.length===0 && !localStorage.getItem('wl_import_dismissed')) ? 'block':'none';
-    renderEntries(); renderKhata(); buildMonths(); renderProfit();
+    renderEntries(); renderAccount(); buildMonths(); renderProfit();
   }, e=>toast('Sync error: '+e.code)));
   unsubs.push(col('payments').onSnapshot(s=>{
     payments = s.docs.map(d=>({id:d.id,...d.data()}));
-    renderKhata();
+    renderAccount();
   }));
   unsubs.push(settingsDoc().onSnapshot(s=>{
     if(s.exists){ items = s.data().rates||{}; }
@@ -501,10 +501,10 @@ function renderEntries(){
   }).join('');
 }
 
-/* ================= KHATA ================= */
+/* ================= Account ================= */
 let openWorker = null;
-function renderKhata(){
-  const box = document.getElementById('khataList');
+function renderAccount(){
+  const box = document.getElementById('AccountList');
   const workers = {};
   entries.forEach(e=>{ workers[e.worker]=workers[e.worker]||{work:0,paid:0,pays:[]}; workers[e.worker].work += e.total; });
   payments.forEach(p=>{ workers[p.worker]=workers[p.worker]||{work:0,paid:0,pays:[]}; workers[p.worker].paid += p.amount; workers[p.worker].pays.push(p); });
@@ -542,7 +542,7 @@ function renderKhata(){
     </div>`;
   }).join('');
 }
-function toggleWorker(n){ openWorker = openWorker===n ? null : n; renderKhata(); }
+function toggleWorker(n){ openWorker = openWorker===n ? null : n; renderAccount(); }
 function openPayModal(worker){
   payWorker = worker;
   document.getElementById('pmTitle').textContent = worker + ' — Payment';
